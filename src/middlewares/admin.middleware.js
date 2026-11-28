@@ -1,31 +1,27 @@
 
 const jwt = require('jsonwebtoken');
+const ApiError = require('../utils/ApiError');
 
 const adminMiddleware = (req, res, next) => {
   const token = req.headers.authorization?.split(' ')[1];
 
   if (!token) {
-    return res.status(401).json({
-      message: 'Token is required'
-    });
+    return next(new ApiError(401, 'Token is required'));
   }
+
+  let decoded;
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    if (decoded.role !== 'ADMIN') {
-      return res.status(403).json({
-        message: 'Admin only'
-      });
-    }
-
-    next();
-
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
-    return res.status(401).json({
-      message: 'Invalid token'
-    });
+    return next(new ApiError(401, 'Invalid or expired token'));
   }
+
+  if (decoded.role !== 'ADMIN') {
+    return next(new ApiError(403, 'Admin only'));
+  }
+
+  next();
 };
 
 module.exports = adminMiddleware;
